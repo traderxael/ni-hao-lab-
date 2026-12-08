@@ -5,12 +5,19 @@
   "scripts": {
     "login": "vercel login",
     "deploy": "vercel deploy --prod --yes",
-    "dev": "vercel dev"
+    "dev": "vercel dev",
+    "test": "node --test tests/*.test.cjs"
   },
-  "keywords": ["chino", "hsk", "aprender", "pwa", "flashcards"],
+  "keywords": [
+    "chino",
+    "hsk",
+    "aprender",
+    "pwa",
+    "flashcards"
+  ],
   "author": "traderxael",
   "license": "MIT",
   "devDependencies": {
-    "vercel": "^59.16.0"
+    "vercel": "68.7.0"
   }
 }

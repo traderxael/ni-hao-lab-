@@ -5,7 +5,9 @@ evo-bots/
 cohere_video/
 cohere_*
 node_modules/
-package-lock.json
+.env
+.env.*
+!.env.example
 
 
 # Gradle / Android (cache de build: no va al repo)

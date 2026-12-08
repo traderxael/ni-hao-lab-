@@ -1,7 +1,8 @@
 /* NiHao Lab · Service Worker: la app funciona sin internet tras la 1ª visita */
-const CACHE = 'nihao-v9';
+const CACHE = 'nihao-v10';
 const HANZI_WRITER_ORIGIN = 'https://cdn.jsdelivr.net';
-const HANZI_WRITER_SCRIPT = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js';
+const HANZI_WRITER_SCRIPT = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js';
+const HANZI_WRITER_INTEGRITY = 'sha384-p2WzfM2NW1JYnm3bFTXjUZyzgPx3NMnP4qIJN5M+PqItIAWRvwKyM7f/ZdFLFUad';
 const ASSETS = [
   './',
   'index.html',
@@ -22,7 +23,12 @@ self.addEventListener('install', e => {
     caches.open(CACHE).then(async cache => {
       await cache.addAll(ASSETS);
       try {
-        const response = await fetch(HANZI_WRITER_SCRIPT, { mode: 'cors' });
+        const response = await fetch(HANZI_WRITER_SCRIPT, {
+          mode: 'cors',
+          integrity: HANZI_WRITER_INTEGRITY,
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer'
+        });
         if (response.ok) await cache.put(HANZI_WRITER_SCRIPT, response);
       } catch (_) { /* La app principal se instala aunque falle la guía externa. */ }
     }).then(() => self.skipWaiting())
@@ -31,9 +37,22 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.keys().then(async keys => {
+      const current = await caches.open(CACHE);
+      for (const key of keys.filter(key => key.startsWith('nihao-v') && key !== CACHE)) {
+        const previous = await caches.open(key);
+        for (const request of await previous.keys()) {
+          const url = new URL(request.url);
+          if (url.origin === HANZI_WRITER_ORIGIN &&
+              url.pathname.startsWith('/npm/hanzi-writer-data@2.0/') &&
+              url.pathname.endsWith('.json') && !(await current.match(request))) {
+            const response = await previous.match(request);
+            if (response) await current.put(request, response);
+          }
+        }
+        await caches.delete(key);
+      }
+    }).then(() => self.clients.claim())
   );
 });
 
