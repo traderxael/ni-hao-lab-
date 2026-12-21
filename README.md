@@ -1,8 +1,19 @@
 # 🐼 NiHao Lab — Aprende Chino desde Español
 
-App web para aprender chino mandarín (**HSK1 + HSK2**, 150 palabras) jugando. Sin build, sin backend: HTML + CSS + JS puros. Instalable como PWA y funciona **sin internet** tras la primera visita.
+App web para aprender chino mandarín (**HSK1 + HSK2**, 150 palabras) con un **Tutor IA** que planea tu práctica diaria. Sin build, sin backend: HTML + CSS + JS puros. Instalable como PWA y funciona **sin internet** tras la primera visita.
 
 🌐 **Demo:** https://temporary-express-antimony-odu2zbz.vercel.app
+
+## 🤖 Tutor IA (nuevo)
+
+Un entrenador de chino que vive 100% en tu dispositivo (sin APIs ni claves):
+
+- **Plan diario por tiempo**: eliges 5 / 10 / 15 / 20 min y el tutor genera tu entrenamiento del día.
+- **Ejercicios adaptativos**: mezcla Quiz + Escucha + Pinyin + Tonos con tus palabras débiles, las que tocan repasar (SRS) y las nuevas. Cuanto más floja sea una habilidad, más ejercicios de ese tipo recibe el plan.
+- **Cronómetro real**: la sesión corre contra el reloj; al terminar ves minutos, aciertos, % y XP ganados.
+- **Diagnóstico**: barras de precisión por habilidad, tu punto más flojo resaltado y consejos basados en tus datos reales.
+- **Recordatorios**: aviso diario a la hora que elijas (notificaciones web + sync en segundo plano donde se soporte) y botón 📅 para descargar un `.ics` con recurrencia y suscribirlo a Google Calendar / Apple / Outlook — el recordatorio funciona aunque no abras la app.
+- **Historial**: últimas sesiones con duración, aciertos y XP; logros 🤖 *Tutor personal* y 🧠 *Alumno modeledo*.
 
 ## 🧠 Métodos de enseñanza aplicados
 
@@ -41,7 +52,7 @@ App web para aprender chino mandarín (**HSK1 + HSK2**, 150 palabras) jugando. S
 ## 📁 Estructura
 
 ```
-index.html · styles.css · app.js · store.js · vocab.js · cultura.js
+index.html · styles.css · app.js · store.js · tutor.js · vocab.js · cultura.js
 sw.js · manifest.webmanifest · vercel.json · icons/
 ```
 

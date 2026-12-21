@@ -70,7 +70,7 @@
       <button onclick="showView('cultura')" class="nav-btn" id="btn-cultura"><span>🏮</span>Cultura</button>
       <button onclick="showView('cuaderno')" class="nav-btn" id="btn-cuaderno"><span>📔</span>Cuaderno</button>
       <button onclick="showView('progreso')" class="nav-btn" id="btn-progreso"><span>📊</span>Progreso</button>
-      <button onclick="showView('enjambre')" class="nav-btn" id="btn-enjambre"><span>🤖</span>Enjambre</button>
+      <button onclick="showView('tutor')" class="nav-btn" id="btn-tutor"><span>🤖</span>Tutor IA</button>
     </nav>
   </header>
 
@@ -112,7 +112,7 @@
             <span id="daily-goal-left">50 XP para tu meta</span>
           </div>
         </div>
-        <button class="daily-start" type="button" onclick="empezarSesion()">Empezar sesión <span aria-hidden="true">→</span></button>
+        <button class="daily-start" type="button" onclick="showView('tutor')">🤖 Mi plan de hoy <span aria-hidden="true">→</span></button>
       </section>
 
       <details class="metodo">
@@ -243,6 +243,7 @@
       <div class="lec-top">
         <button class="btn ghost sm" onclick="salirLeccion()" title="Salir de la lección">✕</button>
         <div class="lec-prog"><div id="lec-prog-fill"></div></div>
+        <div id="lec-timer" class="lec-timer hidden" aria-live="polite" title="Tiempo de la sesión del Tutor IA">⏱️</div>
         <div id="lec-hearts" class="lec-hearts">❤️❤️❤️</div>
       </div>
       <div id="lec-title" class="lec-title">—</div>
@@ -589,10 +590,20 @@
         </div>
       </div>
     </section>
+
+    <!-- ============ TUTOR IA ============ -->
+    <section id="view-tutor" class="view">
+      <div class="view-head">
+        <div><h2>🤖 Tutor IA</h2><p class="subtitle">Tu entrenador de chino: plan diario por tiempo, diagnóstico de tus puntos débiles y recordatorios.</p></div>
+        <button class="btn ghost" onclick="showView('menu')">← Menú</button>
+      </div>
+      <div id="tutor-wrap"></div>
+    </section>
   </main>
 
   <nav class="tabbar" aria-label="Navegación principal">
     <button class="tab-btn active" data-v="menu" onclick="showView('menu')"><span>🏠</span>Inicio</button>
+    <button class="tab-btn" data-v="tutor" onclick="showView('tutor')"><span>🤖</span>Tutor</button>
     <button class="tab-btn" data-v="ruta" onclick="showView('ruta')"><span>🛤️</span>Ruta</button>
     <button class="tab-btn" data-v="quiz" onclick="showView('quiz')"><span>✅</span>Quiz</button>
     <button class="tab-btn" data-v="cuaderno" onclick="showView('cuaderno')"><span>📔</span>Cuaderno</button>
@@ -621,6 +632,7 @@
   <script src="cultura.js"></script>
   <script src="store.js"></script>
   <script src="app.js"></script>
+  <script src="tutor.js"></script>
   <script async crossorigin="anonymous" referrerpolicy="no-referrer" integrity="sha384-p2WzfM2NW1JYnm3bFTXjUZyzgPx3NMnP4qIJN5M+PqItIAWRvwKyM7f/ZdFLFUad" src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js" onload="if (esActual) cargarPracticaTrazos(esActual.hanzi)"></script>
   <dialog id="install-help" class="install-help" aria-labelledby="install-help-title">
     <form method="dialog"><button class="icon-btn install-close" aria-label="Cerrar">×</button></form>

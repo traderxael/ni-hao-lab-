@@ -96,11 +96,13 @@ test('updating the shell preserves downloaded character data but not old scripts
     caches: cacheStorage,
     self: { addEventListener: (name, handler) => handlers.set(name, handler), clients: { claim: async () => {} } },
   });
-  vm.runInContext(readFileSync(path.join(root, 'sw.js'), 'utf8'), context);
+  const swSource = readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const currentCache = swSource.match(/const CACHE = '([^']+)'/)[1];
+  vm.runInContext(swSource, context);
   let completed;
   handlers.get('activate')({ waitUntil(promise) { completed = promise; } });
   await completed;
-  const current = await cacheStorage.open('nihao-v10');
+  const current = await cacheStorage.open(currentCache);
   assert.ok(await current.match(charUrl), 'previously downloaded character disappeared');
   assert.equal(await current.match(oldScript), undefined, 'unverified old script was migrated');
   assert.ok(!entries.has('nihao-v9'));

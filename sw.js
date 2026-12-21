@@ -1,5 +1,5 @@
 /* NiHao Lab · Service Worker: la app funciona sin internet tras la 1ª visita */
-const CACHE = 'nihao-v10';
+const CACHE = 'nihao-v11';
 const HANZI_WRITER_ORIGIN = 'https://cdn.jsdelivr.net';
 const HANZI_WRITER_SCRIPT = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js';
 const HANZI_WRITER_INTEGRITY = 'sha384-p2WzfM2NW1JYnm3bFTXjUZyzgPx3NMnP4qIJN5M+PqItIAWRvwKyM7f/ZdFLFUad';
@@ -9,6 +9,7 @@ const ASSETS = [
   'styles.css',
   'app.js',
   'store.js',
+  'tutor.js',
   'vocab.js',
   'cultura.js',
   'manifest.webmanifest',
@@ -75,4 +76,42 @@ self.addEventListener('fetch', e => {
       }).catch(() => sameOrigin ? caches.match('index.html') : Promise.reject(new Error('Sin conexión')));
     })
   );
+});
+
+// ===== Recordatorios del Tutor IA =====
+// La página pide mostrar un recordatorio vía postMessage; el SW lo muestra
+// aunque la pestaña esté en segundo plano (si tiene permiso concedido).
+self.addEventListener('message', e => {
+  const d = e.data;
+  if (!d || d.tipo !== 'mostrar-recordatorio') return;
+  e.waitUntil(self.registration.showNotification(d.titulo || '🐼 NiHao Lab', {
+    body: d.cuerpo || '',
+    tag: d.tag || 'nihao-recordatorio',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    data: { url: './' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil((async () => {
+    const lista = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of lista) {
+      if ('focus' in c) { try { await c.focus(); } catch (_) {} return; }
+    }
+    await self.clients.openWindow(url);
+  })());
+});
+// Sync periódico (Chrome/Android con la PWA instalada): aviso genérico,
+// porque el SW no puede leer el progreso guardado en localStorage.
+self.addEventListener('periodicsync', e => {
+  if (e.tag !== 'nihao-recordatorio') return;
+  e.waitUntil(self.registration.showNotification('🐼 NiHao Lab · tu chino de hoy te espera', {
+    body: 'Abre la app y haz tu plan del día con el Tutor IA. ¡Poco y cada día!',
+    tag: 'nihao-recordatorio',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    data: { url: './' }
+  }));
 });

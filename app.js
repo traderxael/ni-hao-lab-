@@ -9,6 +9,7 @@ function showView(name) {
   actualizarMenu();
   pintarRepaso();
   if (name === 'progreso') renderProgreso();
+  if (name === 'tutor' && typeof renderTutor === 'function') renderTutor();
   if (name === 'ruta') renderRuta();
   if (name === 'cultura') renderCultura();
   if (name === 'cuaderno') renderCuaderno();
@@ -853,11 +854,11 @@ function cargarPracticaTrazos(char) {
     drawingColor: '#20242b', drawingWidth: 5, strokeAnimationSpeed: 1,
     charDataLoader: (character, onComplete) => {
       const url = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/' + encodeURIComponent(character) + '.json';
-      const cached = window.caches ? caches.open('nihao-v10').then(cache => cache.match(url)) : Promise.resolve(null);
+      const cached = window.caches ? caches.open('nihao-v11').then(cache => cache.match(url)) : Promise.resolve(null);
       cached.then(hit => hit ? hit.json() : fetch(url).then(response => {
         if (!response.ok) throw new Error('No se pudieron cargar los trazos');
         const copy = response.clone();
-        if (window.caches) caches.open('nihao-v10').then(cache => cache.put(url, copy)).catch(() => {});
+        if (window.caches) caches.open('nihao-v11').then(cache => cache.put(url, copy)).catch(() => {});
         return response.json();
       })).then(onComplete).catch(() => {
         if (request === strokeRequest) status.textContent = 'No se pudo cargar este carácter. Conéctate y vuelve a intentarlo; los caracteres ya vistos quedan disponibles sin conexión.';
@@ -1081,17 +1082,27 @@ function empezarSesion() {
   showView('leccion');
   pintarLeccion();
 }
-function salirLeccion() { lec = null; showView('ruta'); }
+function salirLeccion() {
+  const eraTutor = !!(lec && lec.tutor);
+  if (lec && lec.tTimer) { clearInterval(lec.tTimer); lec.tTimer = null; }
+  lec = null;
+  showView(eraTutor ? 'tutor' : 'ruta');
+}
 function pintarHearts() {
   document.getElementById('lec-hearts').textContent = '❤️'.repeat(Math.max(0, lec.hearts)) + '🖤'.repeat(3 - Math.max(0, lec.hearts));
 }
 function pintarLeccion() {
+  if (!lec || lec.fin || lec.idx >= lec.queue.length) return; // sesión terminada o redraw obsoleto
   const item = lec.queue[lec.idx];
   const w = item.word;
   const u = UNIDADES.find(x => x.id === lec.unit);
-  document.getElementById('lec-title').textContent = lec.unit === 'diaria'
-    ? '🎯 Sesión diaria · repaso inteligente'
-    : `${u.emoji} ${u.nombre} · Nivel ${lec.level}`;
+  const tEl = document.getElementById('lec-timer');
+  if (tEl) tEl.classList.toggle('hidden', !lec.tutor);
+  document.getElementById('lec-title').textContent = lec.tutor
+    ? `🤖 Tutor IA · ${lec.planMinutos || 10} min · repaso inteligente`
+    : lec.unit === 'diaria'
+      ? '🎯 Sesión diaria · repaso inteligente'
+      : `${u.emoji} ${u.nombre} · Nivel ${lec.level}`;
   document.getElementById('lec-prog-fill').style.width = Math.round(lec.idx / lec.queue.length * 100) + '%';
   pintarHearts();
   document.getElementById('lec-feedback').textContent = '';
@@ -1145,7 +1156,7 @@ function pintarLeccion() {
   }
 }
 function evaluarLecPinyin() {
-  if (!lec) return;
+  if (!lec || lec.fin) return;
   const w = lec.queue[lec.idx].word;
   const val = document.getElementById('lec-input').value;
   if (!val.trim()) return;
@@ -1177,12 +1188,15 @@ function responderLeccion(ok, btn) {
   if (lec.idx >= lec.queue.length) { setTimeout(() => finLeccion(true), 1500); return; }
   setTimeout(pintarLeccion, 1300);
 }
-function finLeccion(pass) {
+function finLeccion(pass, motivo) {
+  if (lec) lec.fin = true;
+  if (lec && lec.tTimer) { clearInterval(lec.tTimer); lec.tTimer = null; }
+  const esTutor = !!(lec && lec.tutor);
   const stars = !pass ? 0 : (lec.hearts === 3 ? 3 : 2);
   const uIdx = UNIDADES.findIndex(x => x.id === lec.unit);
   const esDiaria = lec.unit === 'diaria';
   let bonus = 0, sigBtn = '';
-  if (pass) {
+  if (pass && !esTutor) { // el tutor da su propio bonus al registrar la sesión
     if (!esDiaria) {
       const cu = S.camino[lec.unit] || (S.camino[lec.unit] = { done: 0, stars: {} });
       cu.done = Math.max(cu.done, lec.level);
@@ -1219,6 +1233,7 @@ function finLeccion(pass) {
     `<button class="btn ghost" onclick="showView('ruta')">🛤️ Ruta</button>`;
   document.getElementById('lec-feedback').textContent = '';
   actualizarMenu();
+  if (esTutor) pintarResumenTutor(pass, motivo); // sobrescribe con el resumen del Tutor IA
 }
 function renderRuta() {
   const wrap = document.getElementById('ruta-path');

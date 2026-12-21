@@ -31,9 +31,30 @@ function defaultStore() {
     // economía pay-to-win (monedas del juego, sin dinero real)
     coins: 0, gastado: 0, freeze: 0, xp2: 0, pistas: 0, corazonesExtra: 0,
     items: {},            // id de item -> veces comprado
+    // 🤖 Tutor IA: plan diario por tiempo, historial y recordatorios
+    tutor: {
+      minutos: 10,        // duración por defecto de la sesión (5/10/15/20)
+      focusDebiles: false,// el plan se centra en palabras débiles
+      plan: null,         // {fecha, minutos, focusDebiles, palabras:[hanzi], tipos:[], hecha}
+      sesiones: 0,        // sesiones del tutor completadas
+      minutosTotal: 0,    // minutos practicados con el tutor
+      historial: [],      // últimas sesiones {ts, fecha, ok, total, pct, dur, xp, pass, motivo}
+      recordatorio: { on: false, hora: '20:00', dias: [0, 1, 2, 3, 4, 5, 6], ultimoAviso: null }
+    },
     ui: { tema: 'light', sonido: true, cat: 'todas', memPairs: 8 },
     lastBackup: null
   };
+}
+// Normaliza secciones nuevas en guardados antiguos (load e import)
+function normalizarStore(S) {
+  const d = defaultStore();
+  S.tutor = Object.assign(d.tutor, S.tutor || {});
+  S.tutor.recordatorio = Object.assign({}, d.tutor.recordatorio, S.tutor.recordatorio || {});
+  if (!Array.isArray(S.tutor.recordatorio.dias) || !S.tutor.recordatorio.dias.length) {
+    S.tutor.recordatorio.dias = [0, 1, 2, 3, 4, 5, 6];
+  }
+  if (!Array.isArray(S.tutor.historial)) S.tutor.historial = [];
+  return S;
 }
 
 function migrarLegacy() {
@@ -68,10 +89,10 @@ function loadStore() {
       // normaliza récord antiguo de memorama (string -> por nivel)
       if (typeof S.games.mem.best === 'string') S.games.mem.best = S.games.mem.best ? { 8: S.games.mem.best } : {};
       if (!S.games.mem.best || typeof S.games.mem.best !== 'object') S.games.mem.best = {};
-      return S;
+      return normalizarStore(S);
     }
   } catch (e) {}
-  return migrarLegacy() || defaultStore();
+  return normalizarStore(migrarLegacy() || defaultStore());
 }
 
 let S = loadStore();
@@ -216,6 +237,8 @@ const LOGROS = [
   { id: 'voz',         emoji: '🎤', nombre: 'Buena voz', desc: 'Acierta 3 pronunciaciones con el micro' },
   { id: 'trazo',       emoji: '✍️', nombre: 'Calígrafo', desc: 'Completa 3 trazados con ≥60% de cobertura' },
   { id: 'mercader',    emoji: '🪙', nombre: 'Cliente frecuente', desc: 'Gasta 100 monedas en la tienda' },
+  { id: 'tutor1',      emoji: '🤖', nombre: 'Tutor personal', desc: 'Completa tu primera sesión del Tutor IA' },
+  { id: 'tutor10',     emoji: '🧠', nombre: 'Alumno modeledo', desc: 'Completa 10 sesiones del Tutor IA' },
 ];
 // Devuelve true si es nuevo desbloqueo
 function desbloquear(id) {
@@ -248,6 +271,7 @@ function importarProgreso(file, cb) {
       S.games = Object.assign(defaultStore().games, d.state.games);
       S.ui = Object.assign({ tema: 'light', sonido: true, cat: 'todas', memPairs: 8 }, d.state.ui);
       if (typeof S.games.mem.best === 'string') S.games.mem.best = S.games.mem.best ? { 8: S.games.mem.best } : {};
+      normalizarStore(S);
       save();
       cb(null);
     } catch (e) { cb(e); }

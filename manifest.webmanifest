@@ -29,6 +29,16 @@
   ],
   "shortcuts": [
     {
+      "name": "Tutor IA",
+      "url": "./index.html?juego=tutor",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Quiz",
       "url": "./index.html?juego=quiz",
       "icons": [
