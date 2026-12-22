@@ -116,6 +116,8 @@ main { max-width: 1060px; margin: 0 auto; padding: 22px 20px 40px; }
   transition: transform .2s var(--ease), box-shadow .2s, opacity .2s;
 }
 html[data-theme="dark"] .btn { color: #101113; }
+html[data-theme="dark"] .btn.ghost { color: var(--ink-2); }
+html[data-theme="dark"] .btn.ghost:hover { color: var(--ink); }
 .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .btn:active { transform: scale(.98); }
 .btn.primary { background: var(--accent); color: #fff; }

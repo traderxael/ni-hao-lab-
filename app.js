@@ -291,7 +291,7 @@ function iniciarMemorama() {
   mazo.sort(() => Math.random() - .5);
   memCartas = mazo; memPrimera = null; memBloqueo = false;
   memIntentos = 0; memParejas = 0; memSeg = 0;
-  clearInterval(memTimer);
+  clearInterval(memTimer); memTimer = null;
   document.getElementById('mem-win').classList.add('hidden');
   updMem();
   const board = document.getElementById('mem-board');
@@ -303,7 +303,7 @@ function iniciarMemorama() {
     d.onclick = () => voltear(c.id, d);
     board.appendChild(d);
   });
-  memTimer = setInterval(() => { memSeg++; document.getElementById('mem-tiempo').textContent = memSeg + 's'; }, 1000);
+  memTimer = null; // el cronómetro arranca con la primera carta, no al cargar
   pintarPares();
 }
 function updMem() {
@@ -315,6 +315,7 @@ function voltear(id, el) {
   if (memBloqueo) return;
   const c = memCartas.find(x => x.id === id);
   if (c.done || el.classList.contains('open')) return;
+  if (!memTimer && memParejas < memTotal) memTimer = setInterval(() => { memSeg++; document.getElementById('mem-tiempo').textContent = memSeg + 's'; }, 1000);
   el.innerHTML = `<div>${c.show}</div><small>${c.sub}</small>`;
   el.classList.add('open');
   if (!memPrimera) { memPrimera = { c, el }; }
@@ -328,7 +329,7 @@ function voltear(id, el) {
       memPrimera = null; memParejas++;
       addXP(5);
       if (memParejas === memTotal) {
-        clearInterval(memTimer);
+        clearInterval(memTimer); memTimer = null;
         const msg = `🎉 ¡${memTotal} parejas en ${memIntentos} intentos y ${memSeg}s! +40 XP`;
         const w = document.getElementById('mem-win');
         w.textContent = msg; w.classList.remove('hidden');
@@ -354,11 +355,12 @@ function voltear(id, el) {
 // ================= QUIZ (SRS + adaptativo + contrarreloj) =================
 let qActual = null, qPts = 0, qStreak = 0, qN = 0;
 let qContra = false, qTLeft = 0, qTTimer = null;
-let qRonda = false, qRondaN = 0, qRondaOk = 0;
+let qRonda = false, qRondaN = 0, qRondaOk = 0, qNextTimer = null;
 const RONDA_LEN = 10;
 function toggleRonda() {
   if (qRonda) { finRonda(true); return; }
   if (qContra) finContra();
+  clearTimeout(qNextTimer);
   qRonda = true; qRondaN = 0; qRondaOk = 0;
   const b = document.getElementById('btn-ronda');
   b.textContent = '⏹️ Terminar ronda';
@@ -371,13 +373,18 @@ function pintarRonda() {
   t.classList.toggle('hidden', !qRonda);
   if (qRonda) t.textContent = `🎯 ${qRondaN}/${RONDA_LEN}`;
 }
-function finRonda(cancel) {
+function finRonda(cancel, silencioso) {
   qRonda = false;
+  clearTimeout(qNextTimer); qNextTimer = null; // que no salte otra pregunta tras terminar
   const b = document.getElementById('btn-ronda');
   b.textContent = '🎯 Ronda ×10';
   b.classList.remove('toggle-on');
   pintarRonda();
-  if (cancel) return;
+  if (cancel) {
+    if (!silencioso) document.getElementById('q-feedback').textContent =
+      `⏹️ Ronda terminada: ${qRondaOk}/${qRondaN} correctas` + (qRondaN ? ` (${Math.round(qRondaOk / qRondaN * 100)}%)` : '') + '. Completa las 10 para ganar XP extra.';
+    return;
+  }
   const pct = Math.round(qRondaOk / RONDA_LEN * 100);
   document.getElementById('q-feedback').textContent =
     `🎯 Ronda completa: ${qRondaOk}/${RONDA_LEN} (${pct}%)` + (qRondaOk >= 7 ? ' ¡Brutal! +20 XP' : ' +5 XP por intentarlo');
@@ -436,13 +443,16 @@ function responderQuiz(ok, btn) {
     pintarRonda();
     if (qRondaN >= RONDA_LEN) { finRonda(false); return; }
   }
-  if (!qContra) setTimeout(nuevaPregunta, 1400);
-  else setTimeout(() => { if (qContra) nuevaPregunta(); }, 900);
+  clearTimeout(qNextTimer);
+  if (!qContra) qNextTimer = setTimeout(nuevaPregunta, 1400);
+  else qNextTimer = setTimeout(() => { if (qContra) nuevaPregunta(); }, 900);
 }
 function toggleContra() {
   if (qContra) { finContra(); return; }
-  if (qRonda) finRonda(true);
+  // Bloqueada: avisar sin tocar la ronda ni generar preguntas
   if (estrellas('quiz') < 1) { toastLogro('⭐ Consigue 1 estrella en Quiz para desbloquear la contrarreloj'); return; }
+  if (qRonda) finRonda(true, true);
+  clearTimeout(qNextTimer);
   qContra = true; qTLeft = 45;
   const b = document.getElementById('btn-contra');
   b.textContent = '⏹️ Terminar';
@@ -1083,6 +1093,8 @@ function empezarSesion() {
   pintarLeccion();
 }
 function salirLeccion() {
+  if (lec && !lec.fin && lec.idx > 0 &&
+      !confirm('¿Salir de la lección? Se perderá el progreso de esta ronda.')) return;
   const eraTutor = !!(lec && lec.tutor);
   if (lec && lec.tTimer) { clearInterval(lec.tTimer); lec.tTimer = null; }
   lec = null;
