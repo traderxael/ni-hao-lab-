@@ -154,27 +154,40 @@ function pintarTimerTutor() {
 }
 
 // ===== Registro de la sesión + resumen =====
+function fmtDuracion(seg, minFallback) {
+  if (seg === undefined || seg === null) return (minFallback || 0) + ' min';
+  const m = Math.floor(seg / 60), s = seg % 60;
+  return m ? (s ? `${m} min ${s} s` : `${m} min`) : `${s} s`;
+}
+function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
 function registrarSesionTutor(pass, motivo) {
   const T = S.tutor;
-  const durMin = Math.max(1, Math.round((Date.now() - lec.tInicio) / 60000));
+  // Tiempo real en segundos (antes se redondeaba hacia arriba: 25 s contaban como 1 min)
+  const durSeg = Math.max(0, Math.round((Date.now() - lec.tInicio) / 1000));
   const total = lec.queue.length, ok = lec.ok;
   const stars = !pass ? 0 : (lec.hearts === 3 ? 3 : 2);
-  const bonus = pass ? 10 + (T.minutos || 10) + stars * 5 : 5;
+  // Una sesión cortada por quedarse sin corazones no da bonus ni completa el plan
+  const bonus = pass ? 10 + (T.minutos || 10) + stars * 5 : 0;
   T.sesiones = (T.sesiones || 0) + 1;
-  T.minutosTotal = (T.minutosTotal || 0) + durMin;
+  if (T.segundosTotal === undefined) T.segundosTotal = (T.minutosTotal || 0) * 60; // migración
+  T.segundosTotal += durSeg;
+  T.minutosTotal = Math.floor(T.segundosTotal / 60);
   T.historial = T.historial || [];
   T.historial.unshift({
     ts: Date.now(), fecha: diaLocal(), ok, total,
-    pct: total ? Math.round(ok / total * 100) : 0, dur: durMin, xp: bonus,
+    pct: total ? Math.round(ok / total * 100) : 0, dur: Math.floor(durSeg / 60), seg: durSeg, xp: bonus,
     pass: !!pass, motivo: motivo || null
   });
   T.historial = T.historial.slice(0, 12);
-  if (T.plan && T.plan.fecha === diaLocal()) T.plan.hecha = true;
+  if (pass && T.plan && T.plan.fecha === diaLocal()) T.plan.hecha = true;
+  T.sesionesOk = (T.sesionesOk || 0) + (pass ? 1 : 0);
   save();
-  addXP(bonus);
-  if (pass) { addMonedas(6 + Math.round((T.minutos || 10) / 2) + stars * 2); confeti(); }
-  maybeAchv('tutor1');
-  if (T.sesiones >= 10) maybeAchv('tutor10');
+  if (bonus) addXP(bonus);
+  if (pass) {
+    addMonedas(6 + Math.round((T.minutos || 10) / 2) + stars * 2); confeti();
+    maybeAchv('tutor1');
+    if (T.sesionesOk >= 10) maybeAchv('tutor10');
+  }
 }
 function pintarResumenTutor(pass, motivo) {
   const T = S.tutor;
@@ -189,7 +202,7 @@ function pintarResumenTutor(pass, motivo) {
   document.getElementById('lec-input-wrap').classList.add('hidden');
   document.getElementById('lec-q').innerHTML =
     `<b>${pass ? '🎉' : '💪'}</b><br>` +
-    `⏱️ ${h ? h.dur : minPlan} min · ✅ ${h ? h.ok : 0}/${h ? h.total : 0} (${h ? h.pct : 0}%) · ⭐ +${xpSesion} XP<br>` +
+    `⏱️ ${h ? fmtDuracion(h.seg, h.dur) : minPlan + ' min'} · ✅ ${h ? h.ok : 0}/${h ? h.total : 0} (${h ? h.pct : 0}%) · ⭐ +${xpSesion} XP<br>` +
     `<small>${consejoTutor()}</small>`;
   document.getElementById('lec-opts').innerHTML =
     `<button class="btn primary" onclick="empezarSesionTutor()">▶ Otra sesión (${T.minutos || 10} min)</button>` +
@@ -399,7 +412,7 @@ function renderTutor() {
     const d = new Date(h.ts);
     const fh = d.toLocaleDateString('es', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
     return `<div class="t-hist-row ${h.pass ? '' : 'fail'}">
-      <span>${fh}</span><span>⏱️ ${h.dur} min</span><span>✅ ${h.ok}/${h.total} (${h.pct}%)</span><span>+${h.xp} XP</span>
+      <span>${fh}</span><span>⏱️ ${fmtDuracion(h.seg, h.dur)}</span><span>✅ ${h.ok}/${h.total} (${h.pct}%)</span><span>+${h.xp} XP</span>
       <span>${h.motivo === 'tiempo' ? '⏱️ tiempo' : h.pass ? '🎉 completa' : '💔 corta'}</span>
     </div>`;
   }).join('') || '<p class="pg-empty">Aún no hay sesiones. ¡Crea tu plan y empieza hoy! 🐼</p>';
@@ -422,7 +435,7 @@ function renderTutor() {
           <span>🔥 racha ${S.racha}</span>
           <span>🎯 hoy ${xpHoy}/${goal} XP</span>
           <span>🧠 ${deb} debidas</span>
-          <span>🤖 ${T.sesiones || 0} sesiones</span>
+          <span>🤖 ${plural(T.sesiones || 0, 'sesión', 'sesiones')}</span>
           <span>⏱️ ${T.minutosTotal || 0} min practicados</span>
         </div>
       </div>
@@ -483,9 +496,10 @@ function renderTutor() {
 function setMinutosTutor(m) {
   S.tutor.minutos = m;
   save();
-  // Regenera el plan con la nueva duración si aún no se empezó
+  // Cambiar la duración siempre genera un plan nuevo con esa duración
+  // (antes, si el plan figuraba como hecho, se seguía mostrando el de 10 min)
   const plan = planDeHoy();
-  if (plan && !plan.hecha) generarPlanTutor({ minutos: m, focusDebiles: S.tutor.focusDebiles });
+  if (!plan || plan.minutos !== m || plan.hecha) generarPlanTutor({ minutos: m, focusDebiles: S.tutor.focusDebiles });
   renderTutor();
 }
 function toggleFocusDebiles(on) {

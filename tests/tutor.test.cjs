@@ -170,6 +170,25 @@ test('Tutor IA · planes, sesión cronometrada, recordatorios e ICS', async () =
   sb.salirLeccion();
   A(X.lec === null, 'salirLeccion limpia la sesión');
 
+  // ---------- 7b. Sesión fallida (sin corazones): no completa el plan ni da bonus ----------
+  sb.confirm = () => true;
+  sb.setMinutosTutor(15);
+  A(sb.planDeHoy() && sb.planDeHoy().minutos === 15 && sb.planDeHoy().hecha === false,
+    'cambiar a 15 min regenera el plan aunque el anterior estuviera completado');
+  A(sb.planDeHoy().palabras.length === esperado(15), 'el plan de 15 min trae sus ejercicios');
+  delete X.S.achv.tutor10;
+  const sesAntes = X.S.tutor.sesiones, xpF = X.S.xp;
+  sb.empezarSesionTutor();
+  for (let i = 0; i < 3; i++) sb.responderLeccion(false, null);
+  await sleep(1900);
+  const hf = X.S.tutor.historial[0];
+  A(X.S.tutor.sesiones === sesAntes + 1 && hf.pass === false, 'sesión fallida registrada como corta');
+  A(X.S.tutor.plan.hecha === false, 'el plan NO queda completado tras fallar');
+  A(X.S.xp === xpF, `sin bonus de XP al fallar (obtuvo ${X.S.xp - xpF})`);
+  A(typeof hf.seg === 'number' && hf.seg < 60 && hf.dur === 0, 'duración real en segundos, sin redondear a 1 min');
+  A(sb.fmtDuracion(25) === '25 s' && sb.fmtDuracion(90) === '1 min 30 s', 'fmtDuracion formatea bien');
+  sb.salirLeccion();
+
   // ---------- 8. Sesión rápida clásica intacta ----------
   sb.empezarSesion();
   A(X.lec && X.lec.unit === 'diaria' && !X.lec.tutor, 'empezarSesion rápida sigue funcionando');
