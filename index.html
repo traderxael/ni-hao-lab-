@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NiHao Lab — Aprende Chino desde Español</title>
-  <meta name="description" content="Aprende chino mandarín (HSK1+HSK2) con 5 minijuegos. Funciona sin internet." />
+  <meta name="description" content="Aprende chino mandarín (temario HSK 3.0, niveles 1 y 2: 500 palabras) con minijuegos. Funciona sin internet." />
   <meta name="theme-color" content="#d7373f" />
   <meta name="application-name" content="NiHao Lab" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -29,7 +29,7 @@
         <div class="brand-mark">中</div>
         <div class="brand-text">
           <h1>NiHao Lab</h1>
-          <p>Aprende chino desde español · HSK1 + HSK2</p>
+          <p>Aprende chino desde español · HSK 3.0 · niveles 1 y 2</p>
         </div>
       </div>
       <div class="header-actions">
@@ -85,15 +85,16 @@
         <div class="filter-chip">
           <label for="filtro-hsk">Nivel</label>
           <select id="filtro-hsk" onchange="cambiarFiltro()">
-            <option value="0">HSK1 + HSK2</option>
-            <option value="1">Solo HSK1</option>
-            <option value="2">Solo HSK2</option>
+            <option value="0">Todo (HSK 3.0)</option>
+            <option value="1">Solo HSK1 (300)</option>
+            <option value="2">Solo HSK2 (+200)</option>
+            <option value="9">Extra (HSK 3+)</option>
           </select>
           <label for="filtro-cat">Tema</label>
           <select id="filtro-cat" onchange="cambiarFiltro()">
             <option value="todas">Todos</option>
           </select>
-          <span class="chip-count" id="conteo">80 palabras</span>
+          <span class="chip-count" id="conteo">517 palabras</span>
           <span class="chip-count due-chip" id="srs-due">✅ Repaso al día</span>
         </div>
       </div>
@@ -219,7 +220,7 @@
           <div class="card-emoji">📔</div>
           <h3>Mi cuaderno</h3>
           <p>Tu registro personal: qué llevas aprendido y qué repasar.</p>
-          <div class="record">✅ <span id="record-cuaderno">0/150 dominadas ✅</span></div>
+          <div class="record">✅ <span id="record-cuaderno">0/517 dominadas ✅</span></div>
           <span class="card-cta">Abrir <i>→</i></span>
         </article>
       </div>
@@ -612,7 +613,7 @@
 
   <footer>
     <span class="footer-zh">学中文，玩得开心</span>
-    <span>NiHao Lab · 150 palabras HSK1+HSK2 · Voz del navegador · Progreso guardado en tu equipo</span>
+    <span>NiHao Lab · Temario HSK 3.0: HSK1 (300) + HSK2 (500 acumuladas) · Voz del navegador · Progreso guardado en tu equipo</span>
   </footer>
 
   <div id="onboard" class="onboard hidden" role="dialog" aria-modal="true" aria-labelledby="ob-t">
