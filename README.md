@@ -1,6 +1,6 @@
 # 🐼 NiHao Lab — Aprende Chino desde Español
 
-App web para aprender chino mandarín (**HSK1 + HSK2**, 150 palabras) con un **Tutor IA** que planea tu práctica diaria. Sin build, sin backend: HTML + CSS + JS puros. Instalable como PWA y funciona **sin internet** tras la primera visita.
+App web para aprender chino mandarín con el **temario oficial HSK 3.0** (niveles 1 y 2: **500 palabras**, más 20 extra) con un **Tutor IA** que planea tu práctica diaria. Sin build, sin backend: HTML + CSS + JS puros. Instalable como PWA y funciona **sin internet** tras la primera visita.
 
 🌐 **Demo:** https://temporary-express-antimony-odu2zbz.vercel.app
 
@@ -39,8 +39,24 @@ Un entrenador de chino que vive 100% en tu dispositivo (sin APIs ni claves):
 | 🎤 Pronuncia | Shadowing con reconocimiento de voz zh-CN |
 | ✍️ Escribe | Traza el carácter: score por cobertura de tinta real |
 | 📇 Flashcards | Repaso con SRS, modo débiles y modo 🀄 Hanzi: solo caracteres de 1 trazo (frente hanzi puro, dorso con pinyin + radical + frase) |
-| 🛤️ Ruta | 8 unidades × 3 niveles estilo Duolingo, con corazones |
+| 🛤️ Ruta | 17 unidades × 3 niveles estilo Duolingo (11 de HSK1, 5 de HSK2 y 1 extra), con corazones |
 | 🏮 Cultura | 5 poemas Tang con audio + fiestas y costumbres |
+
+## 📚 Vocabulario: temario HSK 3.0
+
+El vocabulario sigue el **temario oficial HSK 3.0** (publicado en noviembre de 2025; el examen nuevo se aplica desde el 13 de diciembre de 2026):
+
+| Nivel | Palabras del temario | Acumulado | Tarjetas en la app |
+|---|---:|---:|---:|
+| HSK 1 | 300 | 300 | 300 |
+| HSK 2 | 200 | 500 | 197 (过 y 花 traen 2 acepciones en una tarjeta; 点 «pedir» ya está en la tarjeta de HSK 1) |
+| Extra | — | — | 20 palabras antiguas de HSK 3+ o fuera del temario (se conservan para no perder progreso) |
+
+- Cada palabra lleva su nivel HSK 3.0 en `hsk` (1, 2, 3…; `'extra'` si no está en el temario).
+- El `hanzi` es la clave del progreso guardado: no se cambia.
+- `npm test` verifica el vocabulario contra `tests/fixtures/hsk30-niveles-1-2.json`.
+
+**Fuente de datos:** [itsyujay/hsk3-vocabulary](https://github.com/itsyujay/hsk3-vocabulary) (hanzidrill.com), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se tomaron hanzi, pinyin y nivel; los significados en español son traducción propia de las definiciones en inglés.
 
 ## 🧠 Sistema de aprendizaje
 

@@ -1,7 +1,7 @@
 {
   "name": "nihao-lab",
   "version": "2.0.0",
-  "description": "App web para aprender chino mandarín (HSK1 + HSK2, 150 palabras) jugando. PWA offline, SRS Leitner, 8 juegos, cultura y cuaderno personal.",
+  "description": "App web para aprender chino mandarín (temario HSK 3.0, niveles 1 y 2: 500 palabras) jugando. PWA offline, SRS Leitner, 8 juegos, cultura y cuaderno personal.",
   "scripts": {
     "login": "vercel login",
     "deploy": "vercel deploy --prod --yes",

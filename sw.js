@@ -1,5 +1,5 @@
 /* NiHao Lab · Service Worker: la app funciona sin internet tras la 1ª visita */
-const CACHE = 'nihao-v11';
+const CACHE = 'nihao-v12';
 const HANZI_WRITER_ORIGIN = 'https://cdn.jsdelivr.net';
 const HANZI_WRITER_SCRIPT = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js';
 const HANZI_WRITER_INTEGRITY = 'sha384-p2WzfM2NW1JYnm3bFTXjUZyzgPx3NMnP4qIJN5M+PqItIAWRvwKyM7f/ZdFLFUad';

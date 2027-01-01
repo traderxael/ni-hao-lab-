@@ -32,7 +32,8 @@ function cambiarFiltro() {
   nuevaPronuncia();
 }
 function pool() {
-  let p = filtroHSK ? VOCAB.filter(w => w.hsk === filtroHSK) : VOCAB;
+  // filtroHSK: 0 = todo · 1 = HSK1 · 2 = HSK2 · 9 = fuera de HSK 1–2 (extra)
+  let p = filtroHSK ? VOCAB.filter(w => nivelRuta(w) === (filtroHSK === 9 ? 'extra' : filtroHSK)) : VOCAB;
   if (S.ui.cat && S.ui.cat !== 'todas') {
     const c = p.filter(w => w.cat === S.ui.cat);
     if (c.length >= 4) p = c; // categorías muy pequeñas usan el pool HSK
@@ -51,6 +52,16 @@ function initCats() {
     sel.appendChild(o);
   });
   sel.value = S.ui.cat || 'todas';
+  // Totales por nivel del temario HSK 3.0 (las tarjetas reales pueden ser menos: 过, 花 y 点 agrupan dos acepciones)
+  const nv = document.getElementById('filtro-hsk');
+  if (nv && nv.options) {
+    const n = lv => VOCAB.filter(w => nivelRuta(w) === lv).length;
+    for (const o of nv.options) {
+      if (o.value === '1') o.textContent = `Solo HSK1 (${HSK30.temario[1]})`;
+      if (o.value === '2') o.textContent = `Solo HSK2 (+${HSK30.temario[2]} · ${HSK30.acumulado[2]} acumuladas)`;
+      if (o.value === '9') o.textContent = `Extra (HSK 3+ · ${n('extra')})`;
+    }
+  }
 }
 const rnd = arr => arr[Math.floor(Math.random() * arr.length)];
 function muestra(arr, n) { return [...arr].sort(() => Math.random() - .5).slice(0, n); }
@@ -185,7 +196,7 @@ function actualizarMenu() {
   document.getElementById('xp-fill').style.width = ((S.xp % 100)) + '%';
   document.getElementById('xp-next').textContent = (100 - (S.xp % 100)) + ' XP al nivel ' + (nivel + 1);
   const p = pool();
-  const sufHSK = filtroHSK ? ' HSK' + filtroHSK : ' HSK1+2';
+  const sufHSK = filtroHSK === 9 ? ' extra (HSK 3+)' : filtroHSK ? ' HSK' + filtroHSK : ' · HSK 3.0';
   const sufCat = (S.ui.cat && S.ui.cat !== 'todas') ? ' · ' + cap(S.ui.cat) : '';
   document.getElementById('conteo').textContent = p.length + ' palabras' + sufHSK + sufCat;
   document.getElementById('record-memorama').textContent = (S.games.mem.best[S.ui.memPairs || 8]) || '—';
@@ -854,11 +865,11 @@ function cargarPracticaTrazos(char) {
     drawingColor: '#20242b', drawingWidth: 5, strokeAnimationSpeed: 1,
     charDataLoader: (character, onComplete) => {
       const url = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/' + encodeURIComponent(character) + '.json';
-      const cached = window.caches ? caches.open('nihao-v11').then(cache => cache.match(url)) : Promise.resolve(null);
+      const cached = window.caches ? caches.open('nihao-v12').then(cache => cache.match(url)) : Promise.resolve(null);
       cached.then(hit => hit ? hit.json() : fetch(url).then(response => {
         if (!response.ok) throw new Error('No se pudieron cargar los trazos');
         const copy = response.clone();
-        if (window.caches) caches.open('nihao-v11').then(cache => cache.put(url, copy)).catch(() => {});
+        if (window.caches) caches.open('nihao-v12').then(cache => cache.put(url, copy)).catch(() => {});
         return response.json();
       })).then(onComplete).catch(() => {
         if (request === strokeRequest) status.textContent = 'No se pudo cargar este carácter. Conéctate y vuelve a intentarlo; los caracteres ya vistos quedan disponibles sin conexión.';
@@ -1045,6 +1056,8 @@ function tipoPara(level, i) {
 }
 function unidadDesbloqueada(i) {
   if (i === 0) return true;
+  // una unidad ya empezada sigue abierta aunque se inserten unidades nuevas antes
+  if (((S.camino[UNIDADES[i].id] || {}).done || 0) >= 1) return true;
   const prev = UNIDADES[i - 1].id;
   return ((S.camino[prev] || {}).done || 0) >= 1;
 }
@@ -1264,7 +1277,7 @@ function renderRuta() {
   });
   document.getElementById('ruta-resumen').textContent = units === 0
     ? 'Empieza por 👋 Saludos y desbloquea el resto'
-    : `Unidades abiertas: ${units}/${UNIDADES.length} · ⭐ ${stars}/72`;
+    : `Unidades abiertas: ${units}/${UNIDADES.length} · ⭐ ${stars}/${UNIDADES.length * 9}`;
 }
 
 // ===== Atajos de teclado =====
@@ -1336,7 +1349,7 @@ function mostrarFlash() {
     `<span class="hanzi">${w.hanzi}</span><br>${w.pinyin}<br>${w.es}` +
     (w.rad ? `<div class="flash-anat">🔍 ${w.rad}${w.mnemo ? ' · ' + w.mnemo : ''}</div>` : '') +
     (w.fr ? `<div class="flash-fr">📖 ${w.fr.hz}<small>${w.fr.py} · ${w.fr.es}</small></div>` : '') +
-    `<small>HSK${w.hsk} · ${w.cat}</small>`;
+    `<small>${etiquetaHSK(w)} · ${w.cat}</small>`;
   document.getElementById('f-back').classList.add('hidden');
   document.getElementById('f-front').classList.remove('hidden');
   fVolteada = false;
@@ -1509,12 +1522,12 @@ function renderCuaderno() {
     r.w.hanzi.includes(cuBusca.trim()) ||
     r.w.pinyin.toLowerCase().includes(q) ||
     r.w.es.toLowerCase().includes(q));
-  rows.sort((a, b) => orden[a.st] - orden[b.st] || a.w.hsk - b.w.hsk || a.w.hanzi.localeCompare(b.w.hanzi));
+  rows.sort((a, b) => orden[a.st] - orden[b.st] || ordenHSK(a.w) - ordenHSK(b.w) || a.w.hanzi.localeCompare(b.w.hanzi));
   document.getElementById('cu-list').innerHTML = rows.length ? rows.map(r => {
     const e = S.words[r.w.hanzi];
     return `<div class="cu-row st-${r.st}">` +
       `<button class="cu-hz" onclick="speak('${r.w.hanzi}')" title="Escuchar">${r.w.hanzi}<small>${r.w.pinyin}</small></button>` +
-      `<div class="cu-mid"><b>${r.w.es}</b><small>HSK${r.w.hsk} · ${r.w.cat} · ${e ? `✅${e.ok} ❌${e.fail} · caja ${e.box || 1}` : 'sin practicar'}</small></div>` +
+      `<div class="cu-mid"><b>${r.w.es}</b><small>${etiquetaHSK(r.w)} · ${r.w.cat} · ${e ? `✅${e.ok} ❌${e.fail} · caja ${e.box || 1}` : 'sin practicar'}</small></div>` +
       `<span class="st-badge">${CU_ETI[r.st]}</span></div>`;
   }).join('') : '<p class="pg-empty">Nada por aquí con ese filtro 🔍</p>';
 }
